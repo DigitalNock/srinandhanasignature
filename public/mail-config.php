@@ -10,9 +10,9 @@
 return [
     // ---- SMTP login (Hostinger) ----
     // Hostinger mailbox: smtp.hostinger.com  |  Gmail (with App Password): smtp.gmail.com
-    'smtp_host' => 'smtp.hostinger.com',
-    'smtp_port' => 465,                         // 465 = SSL, 587 = STARTTLS
-    'smtp_secure' => 'ssl',                       // 'ssl' or 'tls'
+    'smtp_host' => 'smtp.gmail.com',
+    'smtp_port' => 587,                         // 465 = SSL, 587 = STARTTLS
+    'smtp_secure' => 'tls',                       // 'ssl' or 'tls'
     'smtp_user' => 'testmaildigitalnock@gmail.com',    // TODO: Hostinger mailbox
     'smtp_pass' => 'hknh xgym mhmr oomx',                 // TODO: mailbox password
 
