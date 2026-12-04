@@ -9,23 +9,24 @@
  */
 return [
     // ---- SMTP login (Hostinger) ----
-    'smtp_host' => 'smtp.hostinger.com',
-    'smtp_port' => 465,                         // 465 = SSL, 587 = STARTTLS
+    // Hostinger mailbox: smtp.hostinger.com  |  Gmail (with App Password): smtp.gmail.com
+    'smtp_host'   => 'smtp.hostinger.com',
+    'smtp_port'   => 465,                         // 465 = SSL, 587 = STARTTLS
     'smtp_secure' => 'ssl',                       // 'ssl' or 'tls'
-    'smtp_user' => 'testmaildigitalnock@gmail.com',    // TODO: Hostinger mailbox
-    'smtp_pass' => 'eywv llvf yrrr hnwd',                 // TODO: mailbox password
+    'smtp_user'   => 'enquiry@yourdomain.com',    // TODO: Hostinger mailbox
+    'smtp_pass'   => 'CHANGE_ME',                 // TODO: mailbox password
 
     // ---- Sender shown on the lead email (must be the SMTP mailbox) ----
-    'from_email' => 'enquiry@srinandhanasignature.in',    // TODO: same as smtp_user
-    'from_name' => 'Sri Nandana Signature Website',
+    'from_email'  => 'enquiry@yourdomain.com',    // TODO: MUST be the same address as smtp_user
+    'from_name'   => 'Sri Nandana Signature Website',
 
     // ---- Who receives the leads ----
-    'to' => ['info@spacez.in'],                  // Sri Nandana sales (from the brochure)
-    'cc' => ['testmaildigitalnock@gmail.com'],           // TODO: DigitalNock copy – replace with your address
+    'to'  => ['info@spacez.in'],                  // Sri Nandana sales (from the brochure)
+    'cc'  => ['leads@digitalnock.com'],           // TODO: DigitalNock copy – replace with your address
     'bcc' => [],
 
     // ---- Safety ----
     'allowed_origins' => [],          // e.g. ['https://srinandanasignature.com']; empty = same host only
-    'max_per_hour' => 6,           // per IP address
-    'save_leads_csv' => true,        // backup copy in /leads/leads.csv (blocked from the web)
+    'max_per_hour'    => 6,           // per IP address
+    'save_leads_csv'  => true,        // backup copy in /leads/leads.csv (blocked from the web)
 ];

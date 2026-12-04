@@ -100,23 +100,31 @@ export default function EnquiryForm({ dark = true, prefill, source = 'Website en
     }
     setStatus('sending')
     try {
-      const res = await fetch(project.endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          name: v.name.trim(),
-          phone: v.phone,
-          email: v.email.trim(),
-          interest: v.interest,
-          message: v.message.trim(),
-          website: v.website,
-          source: wantsBrochure ? `${source} (e-brochure download)` : source,
-          page: window.location.href,
-          unit: prefill?.unit || '',
-        }),
+      const payload = JSON.stringify({
+        name: v.name.trim(),
+        phone: v.phone,
+        email: v.email.trim(),
+        interest: v.interest,
+        message: v.message.trim(),
+        website: v.website,
+        source: wantsBrochure ? `${source} (e-brochure download)` : source,
+        page: window.location.href,
+        unit: prefill?.unit || '',
       })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok || !data.ok) throw new Error(data.error || 'send failed')
+      let data = null
+      for (const url of project.endpoints) {
+        let res
+        try {
+          res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: payload })
+        } catch { continue }
+        const json = await res.json().catch(() => null)
+        // endpoint missing on this host (404/405 or a non-JSON page) -> try the next one
+        if (!json) continue
+        data = json
+        if (!res.ok || !json.ok) throw new Error(json.error || 'send failed')
+        break
+      }
+      if (!data) throw new Error('send failed')
       setStatus('done')
       onDone?.()
       if (wantsBrochure) window.open(project.brochure, '_blank', 'noopener')
