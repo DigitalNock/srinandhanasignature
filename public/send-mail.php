@@ -22,9 +22,13 @@ function reply(int $code, array $data): void
 // Otherwise the mail-config.php next to this file is used.
 $cfgFile = null;
 foreach ([dirname(__DIR__) . '/sns-mail-config.php', __DIR__ . '/mail-config.php'] as $f) {
-    if (is_file($f)) { $cfgFile = $f; break; }
+    if (is_file($f)) {
+        $cfgFile = $f;
+        break;
+    }
 }
-if (!$cfgFile) reply(500, ['ok' => false, 'error' => 'Mail is not configured.']);
+if (!$cfgFile)
+    reply(500, ['ok' => false, 'error' => 'Mail is not configured.']);
 $cfg = require $cfgFile;
 
 /* ---------- origin check ---------- */
@@ -33,7 +37,8 @@ if ($origin !== '') {
     $host = parse_url($origin, PHP_URL_HOST);
     $allowed = $cfg['allowed_origins'] ?? [];
     $sameHost = $host && strcasecmp($host, explode(':', $_SERVER['HTTP_HOST'] ?? '')[0]) === 0;
-    if (!$sameHost && !in_array($origin, $allowed, true)) reply(403, ['ok' => false, 'error' => 'Not allowed.']);
+    if (!$sameHost && !in_array($origin, $allowed, true))
+        reply(403, ['ok' => false, 'error' => 'Not allowed.']);
     header('Access-Control-Allow-Origin: ' . $origin);
     header('Vary: Origin');
 }
@@ -42,13 +47,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
     header('Access-Control-Allow-Headers: Content-Type, Accept');
     reply(204, []);
 }
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') reply(405, ['ok' => false, 'error' => 'Method not allowed.']);
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST')
+    reply(405, ['ok' => false, 'error' => 'Method not allowed.']);
 
 /* ---------- input ---------- */
 $raw = file_get_contents('php://input') ?: '';
-if (strlen($raw) > 20000) reply(413, ['ok' => false, 'error' => 'Request too large.']);
+if (strlen($raw) > 20000)
+    reply(413, ['ok' => false, 'error' => 'Request too large.']);
 $in = json_decode($raw, true);
-if (!is_array($in)) $in = $_POST;
+if (!is_array($in))
+    $in = $_POST;
 
 $clean = static function ($v, int $max = 200): string {
     $v = is_string($v) ? $v : '';
@@ -59,30 +67,37 @@ $clean = static function ($v, int $max = 200): string {
 $oneLine = static fn($v, $max = 200) => str_replace(["\r", "\n"], ' ', $clean($v, $max));
 
 // honeypot: bots fill the hidden "website" field – pretend success
-if ($clean($in['website'] ?? '') !== '') reply(200, ['ok' => true]);
+if ($clean($in['website'] ?? '') !== '')
+    reply(200, ['ok' => true]);
 
-$name     = $oneLine($in['name'] ?? '', 80);
-$phone    = preg_replace('/\D/', '', (string)($in['phone'] ?? ''));
-$email    = $oneLine($in['email'] ?? '', 120);
+$name = $oneLine($in['name'] ?? '', 80);
+$phone = preg_replace('/\D/', '', (string) ($in['phone'] ?? ''));
+$email = $oneLine($in['email'] ?? '', 120);
 $interest = $oneLine($in['interest'] ?? '', 60);
-$unit     = $oneLine($in['unit'] ?? '', 160);
-$message  = $clean($in['message'] ?? '', 1500);
-$source   = $oneLine($in['source'] ?? 'Website', 80);
-$page     = $oneLine($in['page'] ?? '', 300);
+$unit = $oneLine($in['unit'] ?? '', 160);
+$message = $clean($in['message'] ?? '', 1500);
+$source = $oneLine($in['source'] ?? 'Website', 80);
+$page = $oneLine($in['page'] ?? '', 300);
 
-if (strlen($phone) > 10 && strpos($phone, '91') === 0) $phone = substr($phone, 2);
-if (mb_strlen($name) < 2) reply(422, ['ok' => false, 'error' => 'Please enter your name.']);
-if (!preg_match('/^[6-9]\d{9}$/', $phone)) reply(422, ['ok' => false, 'error' => 'Please enter a valid 10-digit mobile number.']);
-if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) reply(422, ['ok' => false, 'error' => 'Please enter a valid email address.']);
+if (strlen($phone) > 10 && strpos($phone, '91') === 0)
+    $phone = substr($phone, 2);
+if (mb_strlen($name) < 2)
+    reply(422, ['ok' => false, 'error' => 'Please enter your name.']);
+if (!preg_match('/^[6-9]\d{9}$/', $phone))
+    reply(422, ['ok' => false, 'error' => 'Please enter a valid 10-digit mobile number.']);
+if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL))
+    reply(422, ['ok' => false, 'error' => 'Please enter a valid email address.']);
 
 /* ---------- rate limit (per IP, per hour) ---------- */
 $ip = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
 $dataDir = __DIR__ . '/leads';
-if (!is_dir($dataDir)) @mkdir($dataDir, 0750, true);
+if (!is_dir($dataDir))
+    @mkdir($dataDir, 0750, true);
 $rlFile = $dataDir . '/.rate-' . md5($ip);
 $now = time();
 $hits = array_filter(array_map('intval', @file($rlFile, FILE_IGNORE_NEW_LINES) ?: []), fn($t) => $t > $now - 3600);
-if (count($hits) >= (int)($cfg['max_per_hour'] ?? 6)) reply(429, ['ok' => false, 'error' => 'Too many requests. Please call us instead.']);
+if (count($hits) >= (int) ($cfg['max_per_hour'] ?? 6))
+    reply(429, ['ok' => false, 'error' => 'Too many requests. Please call us instead.']);
 $hits[] = $now;
 @file_put_contents($rlFile, implode("\n", $hits), LOCK_EX);
 
@@ -94,9 +109,10 @@ if (!empty($cfg['save_leads_csv'])) {
     $new = !is_file($csv);
     if ($fh = @fopen($csv, 'a')) {
         flock($fh, LOCK_EX);
-        if ($new) fputcsv($fh, ['Date', 'Name', 'Phone', 'Email', 'Interest', 'Unit', 'Message', 'Source', 'Page', 'IP']);
+        if ($new)
+            fputcsv($fh, ['Date', 'Name', 'Phone', 'Email', 'Interest', 'Unit', 'Message', 'Source', 'Page', 'IP']);
         // prefix to stop spreadsheet formula injection
-        $safe = fn($v) => preg_match('/^[=+\-@]/', (string)$v) ? "'" . $v : $v;
+        $safe = fn($v) => preg_match('/^[=+\-@]/', (string) $v) ? "'" . $v : $v;
         fputcsv($fh, array_map($safe, [$when, $name, $phone, $email, $interest, $unit, $message, $source, $page, $ip]));
         flock($fh, LOCK_UN);
         fclose($fh);
@@ -104,7 +120,7 @@ if (!empty($cfg['save_leads_csv'])) {
 }
 
 /* ---------- email ---------- */
-$e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
+$e = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 $rows = [
     'Name' => $name,
     'Mobile' => '+91 ' . $phone,
@@ -133,7 +149,8 @@ $html = '<!doctype html><html><body style="margin:0;background:#f6f1e7;font-fami
     . '<a href="' . $e($wa) . '" style="display:inline-block;background:#25d366;color:#fff;text-decoration:none;padding:10px 18px;border-radius:30px;font-weight:bold;font-size:13px;margin-left:6px">WhatsApp</a></div>'
     . '</div></body></html>';
 $text = "New enquiry – Sri Nandana Signature\n\n";
-foreach ($rows as $k => $v) $text .= str_pad($k . ':', 15) . $v . "\n";
+foreach ($rows as $k => $v)
+    $text .= str_pad($k . ':', 15) . $v . "\n";
 
 $subject = 'New enquiry: ' . $name . ' (' . ($interest ?: 'Sri Nandana Signature') . ')';
 $replyTo = $email ?: null;
@@ -142,7 +159,7 @@ try {
     smtp_send($cfg, $subject, $html, $text, $replyTo, $name);
 } catch (Throwable $ex) {
     error_log('[send-mail] ' . $ex->getMessage());
-    reply(502, ['ok' => false, 'error' => 'We could not send your enquiry right now. Please call +91 9066 664 444.']);
+    reply(502, ['ok' => false, 'error' => 'We could not send your enquiry right now. Please call +91 9066 663 333.']);
 }
 reply(200, ['ok' => true]);
 
@@ -152,31 +169,35 @@ reply(200, ['ok' => true]);
    ================================================================= */
 function smtp_send(array $c, string $subject, string $html, string $text, ?string $replyTo, string $replyName): void
 {
-    $to  = array_values(array_filter($c['to'] ?? [], fn($a) => filter_var($a, FILTER_VALIDATE_EMAIL)));
-    $cc  = array_values(array_filter($c['cc'] ?? [], fn($a) => filter_var($a, FILTER_VALIDATE_EMAIL)));
+    $to = array_values(array_filter($c['to'] ?? [], fn($a) => filter_var($a, FILTER_VALIDATE_EMAIL)));
+    $cc = array_values(array_filter($c['cc'] ?? [], fn($a) => filter_var($a, FILTER_VALIDATE_EMAIL)));
     $bcc = array_values(array_filter($c['bcc'] ?? [], fn($a) => filter_var($a, FILTER_VALIDATE_EMAIL)));
-    if (!$to) throw new RuntimeException('No recipient configured');
+    if (!$to)
+        throw new RuntimeException('No recipient configured');
 
     $secure = strtolower($c['smtp_secure'] ?? 'ssl');
-    $remote = ($secure === 'ssl' ? 'ssl://' : 'tcp://') . $c['smtp_host'] . ':' . (int)$c['smtp_port'];
+    $remote = ($secure === 'ssl' ? 'ssl://' : 'tcp://') . $c['smtp_host'] . ':' . (int) $c['smtp_port'];
     $ctx = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
     $s = @stream_socket_client($remote, $errno, $errstr, 20, STREAM_CLIENT_CONNECT, $ctx);
-    if (!$s) throw new RuntimeException("Connect failed: $errstr ($errno)");
+    if (!$s)
+        throw new RuntimeException("Connect failed: $errstr ($errno)");
     stream_set_timeout($s, 20);
 
     $read = function () use ($s): string {
         $data = '';
         while (($line = fgets($s, 515)) !== false) {
             $data .= $line;
-            if (strlen($line) < 4 || $line[3] === ' ') break;
+            if (strlen($line) < 4 || $line[3] === ' ')
+                break;
         }
         return $data;
     };
     $cmd = function (?string $line, array $ok) use ($s, $read): string {
-        if ($line !== null) fwrite($s, $line . "\r\n");
+        if ($line !== null)
+            fwrite($s, $line . "\r\n");
         $r = $read();
-        if (!in_array((int)substr($r, 0, 3), $ok, true)) {
-            throw new RuntimeException('SMTP error after "' . ($line === null ? 'reply' : strtok((string)$line, ' ')) . '": ' . trim($r));
+        if (!in_array((int) substr($r, 0, 3), $ok, true)) {
+            throw new RuntimeException('SMTP error after "' . ($line === null ? 'reply' : strtok((string) $line, ' ')) . '": ' . trim($r));
         }
         return $r;
     };
@@ -195,9 +216,14 @@ function smtp_send(array $c, string $subject, string $html, string $text, ?strin
     fwrite($s, base64_encode($c['smtp_user']) . "\r\n");
     $cmd(null, [334]);
     fwrite($s, base64_encode($c['smtp_pass']) . "\r\n");
-    try { $cmd(null, [235]); } catch (RuntimeException $x) { throw new RuntimeException('SMTP login failed – check smtp_user / smtp_pass in mail-config.php'); }
+    try {
+        $cmd(null, [235]);
+    } catch (RuntimeException $x) {
+        throw new RuntimeException('SMTP login failed – check smtp_user / smtp_pass in mail-config.php');
+    }
     $cmd('MAIL FROM:<' . $c['from_email'] . '>', [250]);
-    foreach (array_merge($to, $cc, $bcc) as $rcpt) $cmd("RCPT TO:<$rcpt>", [250, 251]);
+    foreach (array_merge($to, $cc, $bcc) as $rcpt)
+        $cmd("RCPT TO:<$rcpt>", [250, 251]);
     $cmd('DATA', [354]);
 
     $enc = fn($str) => '=?UTF-8?B?' . base64_encode($str) . '?=';
@@ -208,8 +234,10 @@ function smtp_send(array $c, string $subject, string $html, string $text, ?strin
         'From: ' . $enc($c['from_name']) . ' <' . $c['from_email'] . '>',
         'To: ' . implode(', ', $to),
     ];
-    if ($cc) $h[] = 'Cc: ' . implode(', ', $cc);
-    if ($replyTo) $h[] = 'Reply-To: ' . $enc($replyName) . ' <' . $replyTo . '>';
+    if ($cc)
+        $h[] = 'Cc: ' . implode(', ', $cc);
+    if ($replyTo)
+        $h[] = 'Reply-To: ' . $enc($replyName) . ' <' . $replyTo . '>';
     $h[] = 'Subject: ' . $enc($subject);
     $h[] = 'Message-ID: <' . bin2hex(random_bytes(10)) . '@' . $domain . '>';
     $h[] = 'MIME-Version: 1.0';

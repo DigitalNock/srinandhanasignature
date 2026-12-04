@@ -12,7 +12,7 @@ export const project = {
   summary: '2 & 3 BHK luxury residential apartments @ Ananthanagar Road, Hilalige Main Road, nearby Gold Coins Club, Andapura, off Electronic City Phase-2',
   address: 'SY No 35/2, Hilalige Rd, Nearby Gold Coins Club, Glass Factory Layout, Electronic City Phase-2, Andapura, Karnataka 560100',
   mapQuery: 'Gold Coins Club, Hilalige Road, Electronic City Phase 2, Bengaluru 560100',
-  phone: '+91 9066 664 444',
+  phone: '+91 9066 663 333',
   phoneHref: 'tel:+919066663333',
   whatsapp: '919066663333',
   email: 'info@spacez.in',

@@ -63,7 +63,7 @@ export default async function handler(req, res) {
   }
   if (!cfg.host || !cfg.user || !cfg.pass) {
     console.error('[send-mail] SMTP_HOST / SMTP_USER / SMTP_PASS are not set in Vercel environment variables')
-    return res.status(500).json({ ok: false, error: 'Mail is not configured yet. Please call +91 9066 664 444.' })
+    return res.status(500).json({ ok: false, error: 'Mail is not configured yet. Please call +91 9066 663 333.' })
   }
 
   const when = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
@@ -89,7 +89,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true })
   } catch (e) {
     console.error('[send-mail]', e.message)
-    return res.status(502).json({ ok: false, error: 'We could not send your enquiry right now. Please call +91 9066 664 444.' })
+    return res.status(502).json({ ok: false, error: 'We could not send your enquiry right now. Please call +91 9066 663 333.' })
   }
 }
 
