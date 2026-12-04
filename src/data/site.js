@@ -22,8 +22,7 @@ export const project = {
   //   /api/send-mail  -> Vercel serverless function (api/send-mail.js)
   //   /send-mail.php  -> PHP version for Hostinger / Apache hosting (public/send-mail.php)
   endpoints: [`${B}api/send-mail`, `${B}send-mail.php`],
-  disclaimer:
-    'The contents of this website and brochure are purely conceptual and not legally binding on the developer. The developer reserves the right to amend the plans and specifications without prior notice. Images are artistic impressions.',
+
 }
 
 export const approvals = [
