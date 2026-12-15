@@ -24,4 +24,13 @@ export default defineConfig({
   base: '/',
   plugins: [react(), tailwindcss(), stripPhpOnVercel()],
   server: { proxy: { '/send-mail.php': 'http://127.0.0.1:8000' } },
+  // two pages: the landing page and the separate thank-you page (/thank-you/)
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve('index.html'),
+        thankyou: path.resolve('thank-you/index.html'),
+      },
+    },
+  },
 })

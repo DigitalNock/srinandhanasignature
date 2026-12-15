@@ -1,9 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { AlertCircle, ArrowRight, Check, Download, Loader2, MessageCircle } from 'lucide-react'
+import { AlertCircle, ArrowRight, Check, Loader2 } from 'lucide-react'
 import { project } from '../data/site'
 
 const interests = ['2 BHK', '3 BHK', 'Site visit', 'Not sure yet']
+
+// also read by src/thank-you.jsx
+const THANKYOU_KEY = 'sns_thankyou'
 
 const digits = (v) => String(v ?? '').replace(/\D/g, '')
 const cleanPhone = (v) => {
@@ -125,9 +128,19 @@ export default function EnquiryForm({ dark = true, prefill, source = 'Website en
         break
       }
       if (!data) throw new Error('send failed')
-      setStatus('done')
+      // success -> go to the separate thank-you page (/thank-you/)
+      setStatus('redirecting')
+      try {
+        sessionStorage.setItem(THANKYOU_KEY, JSON.stringify({
+          name: v.name.trim(),
+          phone: v.phone,
+          interest: v.interest,
+          unit: prefill?.unit || '',
+          brochure: wantsBrochure,
+        }))
+      } catch { /* storage blocked – the page still shows a general thank-you */ }
       onDone?.()
-      if (wantsBrochure) window.open(project.brochure, '_blank', 'noopener')
+      window.location.assign(`${import.meta.env.BASE_URL}thank-you/`)
     } catch (err) {
       setStatus('idle')
       setServerErr(
@@ -136,30 +149,6 @@ export default function EnquiryForm({ dark = true, prefill, source = 'Website en
           : `Could not send right now. Please call us on ${project.phone} or use WhatsApp.`
       )
     }
-  }
-
-  if (status === 'done') {
-    const msg = `Hi, I just enquired about Sri Nandana Signature.\nName: ${v.name}\nPhone: ${v.phone}${v.interest ? `\nInterested in: ${v.interest}` : ''}${prefill?.unit ? `\nUnit: ${prefill.unit}` : ''}`
-    return (
-      <div className="flex min-h-[360px] flex-col items-center justify-center text-center" style={{ animation: 'popIn .6s cubic-bezier(.16,1,.3,1)' }}>
-        <span className="flex h-20 w-20 items-center justify-center rounded-full bg-gold-grad text-ink shadow-xl shadow-gold/30"><Check size={38} strokeWidth={2.5} /></span>
-        <h3 className={`mt-6 font-display text-4xl ${dark ? 'text-white' : ''}`}>Thank you, {v.name.trim().split(' ')[0]}!</h3>
-        <p className={`mx-auto mt-3 max-w-sm text-sm ${dark ? 'text-white/70' : 'text-ink/70'}`}>
-          We have received your details. Our team will call you on <span className="font-semibold text-gold">+91 {v.phone}</span> shortly.
-        </p>
-        <div className="mt-7 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
-          {wantsBrochure && (
-            <a href={project.brochure} target="_blank" rel="noreferrer" download className="inline-flex items-center justify-center gap-2 rounded-full bg-gold-grad px-6 py-3 text-sm font-semibold text-ink">
-              <Download size={17} /> Download e-brochure
-            </a>
-          )}
-          <a href={`https://wa.me/${project.whatsapp}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" className={`inline-flex items-center justify-center gap-2 rounded-full border px-6 py-3 text-sm ${dark ? 'border-white/25 text-white hover:bg-white/10' : 'border-ink/20 hover:bg-ink/5'}`}>
-            <MessageCircle size={17} /> Chat on WhatsApp
-          </a>
-          <button onClick={() => { setV(blank); setErrors({}); setTouched({}); setStatus('idle') }} className={`rounded-full px-6 py-3 text-sm underline-offset-4 hover:underline ${dark ? 'text-white/60' : 'text-ink/60'}`}>New enquiry</button>
-        </div>
-      </div>
-    )
   }
 
   return (
@@ -205,8 +194,8 @@ export default function EnquiryForm({ dark = true, prefill, source = 'Website en
         </p>
       )}
 
-      <button type="submit" disabled={status === 'sending'} className="group flex w-full items-center justify-center gap-2 rounded-full bg-gold-grad py-4 font-semibold text-ink shadow-lg shadow-gold/25 transition hover:shadow-xl disabled:opacity-80">
-        {status === 'sending' ? (<><Loader2 size={18} className="animate-spin" /> Sending…</>) : (<>{wantsBrochure ? 'Get the e-brochure' : 'Request a callback'} <ArrowRight size={18} className="transition group-hover:translate-x-1" /></>)}
+      <button type="submit" disabled={status === 'sending' || status === 'redirecting'} className="group flex w-full items-center justify-center gap-2 rounded-full bg-gold-grad py-4 font-semibold text-ink shadow-lg shadow-gold/25 transition hover:shadow-xl disabled:opacity-80">
+        {status === 'sending' ? (<><Loader2 size={18} className="animate-spin" /> Sending…</>) : status === 'redirecting' ? (<><Check size={18} /> Thank you! Redirecting…</>) : (<>{wantsBrochure ? 'Get the e-brochure' : 'Request a callback'} <ArrowRight size={18} className="transition group-hover:translate-x-1" /></>)}
       </button>
     </form>
   )
